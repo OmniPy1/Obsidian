@@ -40,31 +40,70 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Locate Android project root
+        id: locate
+        run: |
+          if [ -f "settings.gradle.kts" ] || [ -f "settings.gradle" ]; then
+            echo "project_dir=." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          FOUND="$(find . -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1 || true)"
+          if [ -n "$FOUND" ]; then
+            echo "project_dir=$(dirname "$FOUND")" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ZIP_FILE="$(find . -maxdepth 2 -type f -iname "*Obsidian*.zip" | head -n 1 || true)"
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Extracting uploaded project archive: $ZIP_FILE"
+            mkdir -p _extracted_project
+            unzip -oq "$ZIP_FILE" -d _extracted_project
+            FOUND_IN_ZIP="$(find _extracted_project -maxdepth 3 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1 || true)"
+            if [ -n "$FOUND_IN_ZIP" ]; then
+              echo "project_dir=$(dirname "$FOUND_IN_ZIP")" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          echo "Error: settings.gradle(.kts) not found. Upload the extracted Obsidian project files (or Obsidian-final-project.zip) to the repository." >&2
+          exit 1
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
       - name: Build Release APK
-        run: ./gradlew assembleRelease --stacktrace
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          if [ -f "./gradlew" ]; then
+            ./gradlew assembleRelease --stacktrace
+          else
+            gradle assembleRelease --stacktrace
+          fi
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Obsidian-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"
 
       - name: Upload Release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Obsidian-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: "**/app/build/outputs/apk/release/*.apk"
 
       - name: Publish Release APK on tag or dispatch
         if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          files: app/build/outputs/apk/release/*.apk
+          files: "**/app/build/outputs/apk/release/*.apk"
           generate_release_notes: true
