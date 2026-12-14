@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional release tag (e.g. v3.2.1) to attach APK'
+        description: 'Optional release tag (e.g. v3.2.2) to attach APK'
         required: false
         default: ''
 
@@ -66,7 +66,7 @@ jobs:
             fi
           fi
 
-          echo "Error: settings.gradle(.kts) not found. Upload Obsidian-v3.2.1-project.zip or extracted files." >&2
+          echo "Error: settings.gradle(.kts) not found. Upload Obsidian-v3.2.2-project.zip or extracted files." >&2
           exit 1
 
       - name: Build Debug APK
@@ -74,18 +74,18 @@ jobs:
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew assembleDebug --console=plain
           else
-            gradle assembleDebug --stacktrace
+            gradle assembleDebug --console=plain
           fi
 
       - name: Build Release APK
         working-directory: ${{ steps.locate.outputs.project_dir }}
         run: |
           if [ -f "./gradlew" ]; then
-            ./gradlew assembleRelease --stacktrace
+            ./gradlew assembleRelease --console=plain
           else
-            gradle assembleRelease --stacktrace
+            gradle assembleRelease --console=plain
           fi
 
       - name: Upload Debug APK artifact
