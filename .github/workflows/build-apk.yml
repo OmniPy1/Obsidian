@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Optional release tag (e.g. v1.0.0) to attach APK'
+        description: 'Optional release tag (e.g. v3.2.0) to attach APK'
         required: false
         default: ''
 
@@ -54,7 +54,7 @@ jobs:
             exit 0
           fi
 
-          ZIP_FILE="$(find . -maxdepth 2 -type f -iname "*Obsidian*.zip" | head -n 1 || true)"
+          ZIP_FILE="$(find . -maxdepth 2 -type f -iname "*Obsidian*.zip" | sort -V -r | head -n 1 || true)"
           if [ -n "$ZIP_FILE" ]; then
             echo "Extracting uploaded project archive: $ZIP_FILE"
             mkdir -p _extracted_project
@@ -66,7 +66,7 @@ jobs:
             fi
           fi
 
-          echo "Error: settings.gradle(.kts) not found. Upload the extracted Obsidian project files (or Obsidian-final-project.zip) to the repository." >&2
+          echo "Error: settings.gradle(.kts) not found. Upload Obsidian-v3.2-project.zip or extracted files." >&2
           exit 1
 
       - name: Build Debug APK
